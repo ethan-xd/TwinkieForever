@@ -87,6 +87,9 @@ public:
     bool EnableSettings = false;
     bool EnableImGuiDemo = false;
 
+    bool HideTopBarUntilHover = true;
+    int TopBarBackgroundAlpha = 200;
+
     std::vector<IModule*> Modules = {};
 
     kiero::Status::Enum DX9HookStatus = kiero::Status::UnknownError;

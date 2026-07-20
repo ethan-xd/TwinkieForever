@@ -11,6 +11,9 @@ void TwinkUi::SettingsInit()
     Settings["Twinkie"]["Autosave interval (minutes)"].GetAsFloat(&AutosaveIntervalMinutes);
     Settings["Twinkie"]["Font"].GetAsString(&FontName);
     Settings["Twinkie"]["Theme"].GetAsString(&ThemeName);
+    Settings["Twinkie"]["Hide top bar until hover"].GetAsBool(&HideTopBarUntilHover);
+    Settings["Twinkie"]["Top bar background alpha"].GetAsInt(&TopBarBackgroundAlpha);
+    TopBarBackgroundAlpha = max(0, min(255, TopBarBackgroundAlpha));
 
     FontIdx = FontName == "BricolageGrotesque" ? 1 : FontName == "DroidSans" ? 2 : 0;
     ThemeIdx = ThemeName == "Twinkie" ? 0 : 1;
@@ -32,6 +35,8 @@ void TwinkUi::SettingsSave()
     Settings["Twinkie"]["Autosave interval (minutes)"].Set(AutosaveIntervalMinutes);
     Settings["Twinkie"]["Font"].Set(FontName);
     Settings["Twinkie"]["Theme"].Set(ThemeName);
+    Settings["Twinkie"]["Hide top bar until hover"].Set(HideTopBarUntilHover);
+    Settings["Twinkie"]["Top bar background alpha"].Set(TopBarBackgroundAlpha);
 }
 
 TwinkUi::TwinkUi()
@@ -482,88 +487,109 @@ void TwinkUi::Render()
 
     LuaMgr->RunModulesRender();
 
-    if (BeginMainMenuBar()) {
-        PushStyleColor(ImGuiCol_Text, ColorConvertFloat4ToU32({ 1.f, 0.f, 1.f, 1.f }));
-        PushItemFlag(ImGuiItemFlags_AutoClosePopups, false);
-        if (BeginMenu(ICON_FK_COGS " Twinkie Fork"))
-        {
-            PopStyleColor();
+    auto* MainViewport = GetMainViewport();
+    ImVec2 MousePos = GetIO().MousePos;
+    float MainMenuBarHeight = GetFrameHeight();
+    bool IsMainMenuBarHovered =
+        MousePos.x >= MainViewport->Pos.x && MousePos.x <= MainViewport->Pos.x + MainViewport->Size.x &&
+        MousePos.y >= MainViewport->Pos.y && MousePos.y <= MainViewport->Pos.y + MainMenuBarHeight;
+    bool IsAnyPopupOpen = IsPopupOpen((const char*)nullptr, ImGuiPopupFlags_AnyPopupId);
+    bool ShowMainMenuBar = !HideTopBarUntilHover || IsMainMenuBarHovered || IsAnyPopupOpen;
 
-            if (MenuItem(ICON_FK_WRENCH " Settings", "", EnableSettings))
+    if (ShowMainMenuBar)
+    {
+        ImVec4 MainMenuBarBgColor = GetStyleColorVec4(ImGuiCol_MenuBarBg);
+        MainMenuBarBgColor.w = (float)TopBarBackgroundAlpha / 255.f;
+        ImVec4 MainMenuWindowBgColor = GetStyleColorVec4(ImGuiCol_WindowBg);
+        MainMenuWindowBgColor.w = (float)TopBarBackgroundAlpha / 255.f;
+        PushStyleColor(ImGuiCol_MenuBarBg, MainMenuBarBgColor);
+        PushStyleColor(ImGuiCol_WindowBg, MainMenuWindowBgColor);
+
+        if (BeginMainMenuBar()) {
+            PushStyleColor(ImGuiCol_Text, ColorConvertFloat4ToU32({ 1.f, 0.f, 1.f, 1.f }));
+            PushItemFlag(ImGuiItemFlags_AutoClosePopups, false);
+            if (BeginMenu(ICON_FK_COGS " Twinkie Fork"))
             {
-                EnableSettings = !EnableSettings;
+                PopStyleColor();
+
+                if (MenuItem(ICON_FK_WRENCH " Settings", "", EnableSettings))
+                {
+                    EnableSettings = !EnableSettings;
+                }
+
+                if (MenuItem(ICON_FK_WINDOWS " Fullscreen Windowed", "", FullscreenWindowed))
+                {
+                    WantFullscreenWindowed = !WantFullscreenWindowed;
+                }
+
+                Separator();
+
+                if (MenuItem(ICON_FK_POWER_OFF " Shutdown", ""))
+                {
+                    TrackmaniaMgr.CallGbxAppExit();
+                }
+                if (IsItemHovered())
+                {
+                    SetTooltip("Softly closes the game.");
+                }
+
+                if (MenuItem(ICON_FK_EXCLAMATION_TRIANGLE " Terminate", ""))
+                {
+                    Logger.PrintInternal("Terminating, as user commanded");
+                    free((void*)TrackmaniaMgr.GetTrackmania());
+                }
+                if (IsItemHovered())
+                {
+                    SetTooltip(ICON_FK_EXCLAMATION_TRIANGLE " WARNING! This crashes the game.");
+                }
+
+                ImGui::EndMenu();
+            }
+            else PopStyleColor();
+            if (BeginMenu(ICON_FK_SLIDERS " Modules"))
+            {
+                for (IModule* Module : Modules)
+                {
+                    if (!Module->IsDebug()) Module->RenderMenuItem();
+                }
+                LuaMgr->RunModulesRenderMenuItem();
+                ImGui::EndMenu();
+            }
+            if (BeginMenu(ICON_FK_BUG " Debug"))
+            {
+                if (MenuItem(ICON_FK_HDD_O " Log", "", Logger.EnableLog))
+                {
+                    Logger.EnableLog = !Logger.EnableLog;
+                }
+
+                if (MenuItem(ICON_FK_BAN " Disable all modules", "", ForceModulesNoRender))
+                {
+                    ForceModulesNoRender = !ForceModulesNoRender;
+                }
+
+                for (IModule* Module : Modules)
+                {
+                    if (Module->IsDebug()) Module->RenderMenuItem();
+                }
+
+                LuaMgr->RenderModuleManagerMenuItem();
+
+                if (MenuItem(ICON_FK_BUG " ImGui Demo", "", EnableImGuiDemo))
+                {
+                    EnableImGuiDemo = !EnableImGuiDemo;
+                }
+
+                ImGui::EndMenu();
             }
 
-            if (MenuItem(ICON_FK_WINDOWS " Fullscreen Windowed", "", FullscreenWindowed))
-            {
-                WantFullscreenWindowed = !WantFullscreenWindowed;
-            }
+            LuaMgr->RunModulesRenderMainMenuItem();
 
-            Separator();
+            PopItemFlag();
 
-            if (MenuItem(ICON_FK_POWER_OFF " Shutdown", ""))
-            {
-                TrackmaniaMgr.CallGbxAppExit();
-            }
-            if (IsItemHovered())
-            {
-                SetTooltip("Softly closes the game.");
-            }
-
-            if (MenuItem(ICON_FK_EXCLAMATION_TRIANGLE " Terminate", ""))
-            {
-                Logger.PrintInternal("Terminating, as user commanded");
-                free((void*)TrackmaniaMgr.GetTrackmania());
-            }
-            if (IsItemHovered())
-            {
-                SetTooltip(ICON_FK_EXCLAMATION_TRIANGLE " WARNING! This crashes the game.");
-            }
-
-            ImGui::EndMenu();
+            EndMainMenuBar();
         }
-        else PopStyleColor();
-        if (BeginMenu(ICON_FK_SLIDERS " Modules"))
-        {
-            for (IModule* Module : Modules)
-            {
-                if (!Module->IsDebug()) Module->RenderMenuItem();
-            }
-            LuaMgr->RunModulesRenderMenuItem();
-            ImGui::EndMenu();
-        }
-        if (BeginMenu(ICON_FK_BUG " Debug"))
-        {
-            if (MenuItem(ICON_FK_HDD_O " Log", "", Logger.EnableLog))
-            {
-                Logger.EnableLog = !Logger.EnableLog;
-            }
-
-            if (MenuItem(ICON_FK_BAN " Disable all modules", "", ForceModulesNoRender))
-            {
-                ForceModulesNoRender = !ForceModulesNoRender;
-            }
-
-            for (IModule* Module : Modules)
-            {
-                if (Module->IsDebug()) Module->RenderMenuItem();
-            }
-
-            LuaMgr->RenderModuleManagerMenuItem();
-
-            if (MenuItem(ICON_FK_BUG " ImGui Demo", "", EnableImGuiDemo))
-            {
-                EnableImGuiDemo = !EnableImGuiDemo;
-            }
-
-            ImGui::EndMenu();
-        }
-
-        LuaMgr->RunModulesRenderMainMenuItem();
-
-        PopItemFlag();
-
-        EndMainMenuBar();
+        PopStyleColor();
+        PopStyleColor();
     }
 
     if (EnableSettings) RenderSettings();
@@ -643,6 +669,8 @@ void TwinkUi::RenderSettings()
             {
                 ThemeName = g_ThemeNames[ThemeIdx];
             }
+            Checkbox("Hide top bar until hover", &HideTopBarUntilHover);
+            SliderInt("Top bar background alpha", &TopBarBackgroundAlpha, 0, 255);
             SeparatorText("Autosave");
             SliderFloat("Autosave interval", &AutosaveIntervalMinutes, 0.1f, 60.f, "%.1f minutes");
             if (Button("Save settings"))
