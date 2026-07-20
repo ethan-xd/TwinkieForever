@@ -29,8 +29,23 @@ class SplitSpeedsModule : public IModule
 	ImVec4 ColorTextBehind = { 1.f, 0.f, 0.f, 1.f };
 	ImVec4 ColorTextEqual  = { 0.f, 1.f, 1.f, 1.f };
 	ImVec4 ColorBg         = { 0.f, 0.f, 0.f, 0.5f};
+	ImVec4 ColorBgAhead    = { 0.f, 0.25f, 0.f, 0.5f };
+	ImVec4 ColorBgBehind   = { 0.25f, 0.f, 0.f, 0.5f };
+	ImVec4 ColorBgEqual    = { 0.f, 0.25f, 0.25f, 0.5f };
+	ImVec2 PopupPos        = { -1.f, -1.f };
+	bool PopupPosPendingApply = true;
+	bool UseSpeedBasedBgColor = false;
+
+	float PopupFontScale = 1.5f;
+	double PopupHideUntil = 0.0;
+
+	std::string PopupValueText = "";
+	std::string PopupDiffText = "";
+	ImVec4 PopupTextColor = { 1.f, 1.f, 1.f, 1.f };
+	ImVec4 PopupBgColor = { 0.f, 0.f, 0.f, 0.5f };
 
 	int DigitsToShow = 2;
+	int PopupDisplayMode = 2;
 	bool UnsignedSpeed = false;
 
 public:
@@ -45,7 +60,7 @@ public:
 
 	SplitSpeedsModule() = default;
 
-	void DrawSpeedAndSplitText(ImDrawList* DrawList, std::string ValueText, std::string DiffText, ImVec4 TextColor, ImVec4 BgColor);
+	void DrawSpeedAndSplitText(std::string ValueText, std::string DiffText, ImVec4 TextColor, ImVec4 BgColor);
 	bool IsPersonalBest();
 
 	virtual void Render() {}

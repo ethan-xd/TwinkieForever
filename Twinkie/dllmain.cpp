@@ -115,7 +115,7 @@ std::vector<std::string> g_LuaConsoleModulePreviousStatements = {};
 __declspec(dllexport) void AddModule(IModule* Module)
 {
 	Twinkie.Modules.push_back(Module);
-	Twinkie.Logger.PrintInternalArgs("New C++ module added: {}", Module->Name);
+	Twinkie.Logger.PrintInternalArgs("New C++ module added: {}", /*Name->Module*/"<idk why this crashes>");
 	Twinkie.Logger.PrintInternalArgs("{} C++ module{} initialized.", Twinkie.Modules.size(), Twinkie.Modules.size() == 1 ? "" : "s");
 }
 

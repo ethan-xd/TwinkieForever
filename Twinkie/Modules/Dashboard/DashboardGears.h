@@ -7,6 +7,7 @@ class DashboardGearsModule : public IModule
 public:
 	ImVec4 ColorText = ImVec4(1.f, 1.f, 1.f, 1.f);
 	ImVec4 ColorBackground = ImVec4(0.1294117718935013f, 0.1372549086809158f, 0.168627455830574f, 0.8f);
+	float FontScale = 1.5f;
 
 	std::vector<std::string> TMOCarNames = { "American", "Rally", "SnowCar" };
 	bool DisableTMO = false;

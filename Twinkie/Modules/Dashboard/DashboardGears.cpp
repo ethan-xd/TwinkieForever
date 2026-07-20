@@ -6,6 +6,7 @@ void DashboardGearsModule::SettingsSave(SettingMgr& Settings)
 
 	Settings["Gears"]["Background color"].Set(ColorBackground);
 	Settings["Gears"]["Text color"].Set(ColorText);
+	Settings["Gears"]["Font size"].Set(FontScale);
 }
 
 void DashboardGearsModule::SettingsInit(SettingMgr& Settings)
@@ -14,6 +15,7 @@ void DashboardGearsModule::SettingsInit(SettingMgr& Settings)
 
 	Settings["Gears"]["Background color"].GetAsVec4(&ColorBackground);
 	Settings["Gears"]["Text color"].GetAsVec4(&ColorText);
+	Settings["Gears"]["Font size"].GetAsFloat(&FontScale);
 }
 
 void DashboardGearsModule::RenderMenuItem()
@@ -31,6 +33,7 @@ void DashboardGearsModule::RenderSettings()
 	using namespace ImGui;
 	ColorEdit4("Background color", &ColorBackground.x, ImGuiColorEditFlags_NoInputs);
 	ColorEdit4("Text color", &ColorText.x, ImGuiColorEditFlags_NoInputs);
+	SliderFloat("Font size", &FontScale, 1.0f, 3.0f, "%.2f");
 }
 
 void DashboardGearsModule::RenderAnyways()
@@ -47,6 +50,7 @@ void DashboardGearsModule::RenderAnyways()
 		if (!*UiRenderEnabled) WindowFlags |= ImGuiWindowFlags_NoInputs;
 
 		Begin("##Gears", nullptr, WindowFlags);
+		SetWindowFontScale(FontScale);
 
 		PopStyleColor();
 

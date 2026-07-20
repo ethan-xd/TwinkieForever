@@ -8,7 +8,7 @@ void TwinkUi::SettingsInit()
     }
     
     Settings["Twinkie"]["UI Scale"].GetAsFloat(&UiScale);
-    Settings["Twinkie"]["AutPosave interval (minutes)"].GetAsFloat(&AutosaveIntervalMinutes);
+    Settings["Twinkie"]["Autosave interval (minutes)"].GetAsFloat(&AutosaveIntervalMinutes);
     Settings["Twinkie"]["Font"].GetAsString(&FontName);
     Settings["Twinkie"]["Theme"].GetAsString(&ThemeName);
 
@@ -485,7 +485,7 @@ void TwinkUi::Render()
     if (BeginMainMenuBar()) {
         PushStyleColor(ImGuiCol_Text, ColorConvertFloat4ToU32({ 1.f, 0.f, 1.f, 1.f }));
         PushItemFlag(ImGuiItemFlags_AutoClosePopups, false);
-        if (BeginMenu(ICON_FK_COGS " Twinkie"))
+        if (BeginMenu(ICON_FK_COGS " Twinkie Fork"))
         {
             PopStyleColor();
 
