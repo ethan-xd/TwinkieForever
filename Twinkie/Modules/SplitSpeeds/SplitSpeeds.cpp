@@ -134,8 +134,10 @@ void SplitSpeedsModule::RenderInactive()
 				ImVec4 SplitBgCol = UseSpeedBasedBgColor ? (IsNew ? ColorBgEqual : (IsFaster ? ColorBgAhead : ColorBgBehind)) : ColorBg;
 				std::string ValueTextFormatText = std::vformat("{{:.{}f}}", std::make_format_args(DigitsToShow));
 				std::string ValueText = std::vformat(ValueTextFormatText, std::make_format_args(CurrentSplit));
-				std::string DiffText = "New";
-				if (!IsNew)
+				// determine whether we have a saved best for this split
+				bool HasBest = (BestSplit >= 0.0f);
+				std::string DiffText = "";
+				if (HasBest)
 				{
 					float SplitDiff = CurrentSplit - BestSplit;
 					std::string SignText = SplitDiff < 0 ? ValueTextFormatText : "+" + ValueTextFormatText;
@@ -144,11 +146,21 @@ void SplitSpeedsModule::RenderInactive()
 
 				if (NewCheckpoint)
 				{
-					PopupValueText = PopupDisplayMode == 1 ? "" : ValueText;
-					PopupDiffText = PopupDisplayMode == 0 ? "" : DiffText;
-					PopupTextColor = SplitTextCol;
-					PopupBgColor = SplitBgCol;
-					PopupHideUntil = GetTime() + 2.0;
+					// If user selected diff-only and there is no saved record, do not show a popup
+					if (PopupDisplayMode == 1 && !HasBest)
+					{
+						// skip showing popup
+					}
+					else
+					{
+						// Mode 0 = speed only, Mode 1 = diff only, Mode 2 = both
+						PopupValueText = (PopupDisplayMode == 1) ? "" : ValueText;
+						PopupDiffText = (PopupDisplayMode == 0) ? "" : DiffText;
+
+						PopupTextColor = SplitTextCol;
+						PopupBgColor = SplitBgCol;
+						PopupHideUntil = GetTime() + 2.0;
+					}
 				}
 			}
 		}

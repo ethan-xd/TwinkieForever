@@ -493,104 +493,115 @@ void TwinkUi::Render()
     bool IsMainMenuBarHovered =
         MousePos.x >= MainViewport->Pos.x && MousePos.x <= MainViewport->Pos.x + MainViewport->Size.x &&
         MousePos.y >= MainViewport->Pos.y && MousePos.y <= MainViewport->Pos.y + MainMenuBarHeight;
-    bool IsAnyPopupOpen = IsPopupOpen((const char*)nullptr, ImGuiPopupFlags_AnyPopupId);
-    bool ShowMainMenuBar = !HideTopBarUntilHover || IsMainMenuBarHovered || IsAnyPopupOpen;
+    bool IsAnyPopupOpen = IsPopupOpen((const char*)nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
 
-    if (ShowMainMenuBar)
+    ImVec4 MainMenuBarBgColor = GetStyleColorVec4(ImGuiCol_MenuBarBg);
+    ImVec4 MainMenuWindowBgColor = GetStyleColorVec4(ImGuiCol_WindowBg);
+    ImVec4 MainMenuTextColor = GetStyleColorVec4(ImGuiCol_Text);
+
+    if (HideTopBarUntilHover && !IsMainMenuBarHovered && !IsAnyPopupOpen)
     {
-        ImVec4 MainMenuBarBgColor = GetStyleColorVec4(ImGuiCol_MenuBarBg);
-        MainMenuBarBgColor.w = (float)TopBarBackgroundAlpha / 255.f;
-        ImVec4 MainMenuWindowBgColor = GetStyleColorVec4(ImGuiCol_WindowBg);
-        MainMenuWindowBgColor.w = (float)TopBarBackgroundAlpha / 255.f;
-        PushStyleColor(ImGuiCol_MenuBarBg, MainMenuBarBgColor);
-        PushStyleColor(ImGuiCol_WindowBg, MainMenuWindowBgColor);
-
-        if (BeginMainMenuBar()) {
-            PushStyleColor(ImGuiCol_Text, ColorConvertFloat4ToU32({ 1.f, 0.f, 1.f, 1.f }));
-            PushItemFlag(ImGuiItemFlags_AutoClosePopups, false);
-            if (BeginMenu(ICON_FK_COGS " Twinkie Fork"))
-            {
-                PopStyleColor();
-
-                if (MenuItem(ICON_FK_WRENCH " Settings", "", EnableSettings))
-                {
-                    EnableSettings = !EnableSettings;
-                }
-
-                if (MenuItem(ICON_FK_WINDOWS " Fullscreen Windowed", "", FullscreenWindowed))
-                {
-                    WantFullscreenWindowed = !WantFullscreenWindowed;
-                }
-
-                Separator();
-
-                if (MenuItem(ICON_FK_POWER_OFF " Shutdown", ""))
-                {
-                    TrackmaniaMgr.CallGbxAppExit();
-                }
-                if (IsItemHovered())
-                {
-                    SetTooltip("Softly closes the game.");
-                }
-
-                if (MenuItem(ICON_FK_EXCLAMATION_TRIANGLE " Terminate", ""))
-                {
-                    Logger.PrintInternal("Terminating, as user commanded");
-                    free((void*)TrackmaniaMgr.GetTrackmania());
-                }
-                if (IsItemHovered())
-                {
-                    SetTooltip(ICON_FK_EXCLAMATION_TRIANGLE " WARNING! This crashes the game.");
-                }
-
-                ImGui::EndMenu();
-            }
-            else PopStyleColor();
-            if (BeginMenu(ICON_FK_SLIDERS " Modules"))
-            {
-                for (IModule* Module : Modules)
-                {
-                    if (!Module->IsDebug()) Module->RenderMenuItem();
-                }
-                LuaMgr->RunModulesRenderMenuItem();
-                ImGui::EndMenu();
-            }
-            if (BeginMenu(ICON_FK_BUG " Debug"))
-            {
-                if (MenuItem(ICON_FK_HDD_O " Log", "", Logger.EnableLog))
-                {
-                    Logger.EnableLog = !Logger.EnableLog;
-                }
-
-                if (MenuItem(ICON_FK_BAN " Disable all modules", "", ForceModulesNoRender))
-                {
-                    ForceModulesNoRender = !ForceModulesNoRender;
-                }
-
-                for (IModule* Module : Modules)
-                {
-                    if (Module->IsDebug()) Module->RenderMenuItem();
-                }
-
-                LuaMgr->RenderModuleManagerMenuItem();
-
-                if (MenuItem(ICON_FK_BUG " ImGui Demo", "", EnableImGuiDemo))
-                {
-                    EnableImGuiDemo = !EnableImGuiDemo;
-                }
-
-                ImGui::EndMenu();
-            }
-
-            LuaMgr->RunModulesRenderMainMenuItem();
-
-            PopItemFlag();
-
-            EndMainMenuBar();
-        }
-        PopStyleColor();
-        PopStyleColor();
+        MainMenuBarBgColor.w = 0.f;
+        MainMenuWindowBgColor.w = 0.f;
+        MainMenuTextColor.w = 0.f;
     }
+    else
+    {
+        MainMenuBarBgColor.w = (float)TopBarBackgroundAlpha / 255.f;
+        MainMenuWindowBgColor.w = (float)TopBarBackgroundAlpha / 255.f;
+        MainMenuTextColor.w = 1.f;
+    }
+
+    PushStyleColor(ImGuiCol_MenuBarBg, MainMenuBarBgColor);
+    PushStyleColor(ImGuiCol_WindowBg, MainMenuWindowBgColor);
+    PushStyleColor(ImGuiCol_Text, MainMenuTextColor);
+
+    if (BeginMainMenuBar()) {
+        PushStyleColor(ImGuiCol_Text, ColorConvertFloat4ToU32({ 1.f, 0.f, 1.f, MainMenuTextColor.w }));
+        PushItemFlag(ImGuiItemFlags_AutoClosePopups, false);
+        if (BeginMenu(ICON_FK_COGS " Twinkie Fork"))
+        {
+            PopStyleColor();
+
+            if (MenuItem(ICON_FK_WRENCH " Settings", "", EnableSettings))
+            {
+                EnableSettings = !EnableSettings;
+            }
+
+            if (MenuItem(ICON_FK_WINDOWS " Fullscreen Windowed", "", FullscreenWindowed))
+            {
+                WantFullscreenWindowed = !WantFullscreenWindowed;
+            }
+
+            Separator();
+
+            if (MenuItem(ICON_FK_POWER_OFF " Shutdown", ""))
+            {
+                TrackmaniaMgr.CallGbxAppExit();
+            }
+            if (IsItemHovered())
+            {
+                SetTooltip("Softly closes the game.");
+            }
+
+            if (MenuItem(ICON_FK_EXCLAMATION_TRIANGLE " Terminate", ""))
+            {
+                Logger.PrintInternal("Terminating, as user commanded");
+                free((void*)TrackmaniaMgr.GetTrackmania());
+            }
+            if (IsItemHovered())
+            {
+                SetTooltip(ICON_FK_EXCLAMATION_TRIANGLE " WARNING! This crashes the game.");
+            }
+
+            ImGui::EndMenu();
+        }
+        else PopStyleColor();
+        if (BeginMenu(ICON_FK_SLIDERS " Modules"))
+        {
+            for (IModule* Module : Modules)
+            {
+                if (!Module->IsDebug()) Module->RenderMenuItem();
+            }
+            LuaMgr->RunModulesRenderMenuItem();
+            ImGui::EndMenu();
+        }
+        if (BeginMenu(ICON_FK_BUG " Debug"))
+        {
+            if (MenuItem(ICON_FK_HDD_O " Log", "", Logger.EnableLog))
+            {
+                Logger.EnableLog = !Logger.EnableLog;
+            }
+
+            if (MenuItem(ICON_FK_BAN " Disable all modules", "", ForceModulesNoRender))
+            {
+                ForceModulesNoRender = !ForceModulesNoRender;
+            }
+
+            for (IModule* Module : Modules)
+            {
+                if (Module->IsDebug()) Module->RenderMenuItem();
+            }
+
+            LuaMgr->RenderModuleManagerMenuItem();
+
+            if (MenuItem(ICON_FK_BUG " ImGui Demo", "", EnableImGuiDemo))
+            {
+                EnableImGuiDemo = !EnableImGuiDemo;
+            }
+
+            ImGui::EndMenu();
+        }
+
+        LuaMgr->RunModulesRenderMainMenuItem();
+
+        PopItemFlag();
+
+        EndMainMenuBar();
+    }
+    PopStyleColor();
+    PopStyleColor();
+    PopStyleColor();
 
     if (EnableSettings) RenderSettings();
 
